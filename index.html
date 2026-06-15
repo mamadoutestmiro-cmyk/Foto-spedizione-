@@ -54,7 +54,6 @@
 </style>
 </head>
 <body>
-<!-- ===== Cancello password (deterrente: la pagina non contiene dati) ===== -->
 <div id="gate" style="position:fixed;inset:0;background:#1a1a1a;z-index:9999;display:flex;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:14px;padding:28px 26px;width:320px;max-width:90%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)">
     <div style="font-size:20px;font-weight:800;margin-bottom:4px">Foto Spedizione</div>
@@ -66,9 +65,7 @@
 </div>
 <script>
 (function(){
-  // ===== CAMBIA QUI LA PASSWORD =====
-  var PASSWORD = 'miroglio2026';
-  // ==================================
+  var PASSWORD = 'miroglio2026';   /* <-- CAMBIA QUI LA PASSWORD */
   var gate=document.getElementById('gate'), pw=document.getElementById('gatepw'),
       btn=document.getElementById('gatebtn'), err=document.getElementById('gateerr');
   function open(){gate.parentNode.removeChild(gate);try{sessionStorage.setItem('fsAuth','1');}catch(e){}}
@@ -82,7 +79,7 @@
 
 <header>
   <h1>Foto Spedizione</h1>
-  <span class="pill">v20</span>
+  <span class="pill">v21</span>
   <span class="sub">postazione locale · nessun cloud · la foto resta sul tuo PC / cartella di rete</span>
 </header>
 
@@ -290,10 +287,27 @@
     else ctx.drawImage(videoEl,0,0,w,h);
   }
 
+  function idbGet(k){return new Promise(function(res){try{var r=indexedDB.open('fsdb',1);r.onupgradeneeded=function(){r.result.createObjectStore('h');};r.onsuccess=function(){try{var tx=r.result.transaction('h','readonly').objectStore('h').get(k);tx.onsuccess=function(){res(tx.result||null);};tx.onerror=function(){res(null);};}catch(e){res(null);}};r.onerror=function(){res(null);};}catch(e){res(null);}});}
+  function idbSet(k,v){return new Promise(function(res){try{var r=indexedDB.open('fsdb',1);r.onupgradeneeded=function(){r.result.createObjectStore('h');};r.onsuccess=function(){try{var tx=r.result.transaction('h','readwrite').objectStore('h').put(v,k);tx.onsuccess=function(){res(true);};tx.onerror=function(){res(false);};}catch(e){res(false);}};r.onerror=function(){res(false);};}catch(e){res(false);}});}
+  function setFolderLabel(connected){
+    if(dirHandle){saveState.innerHTML='Cartella: <b>'+dirHandle.name+'</b>'+(connected?'':' <span style="color:#b4472e;cursor:pointer">(clicca per riconnettere)</span>');}
+    else saveState.textContent='Download automatico';
+  }
   folderBtn.addEventListener('click',async()=>{
     if(!fsOK){alert('Questo browser non supporta la scelta cartella: le foto andranno nei Download. Usa Chrome o Edge.');return;}
-    try{dirHandle=await window.showDirectoryPicker();saveState.innerHTML='Cartella: <b>'+dirHandle.name+'</b>';}catch(e){}
+    try{dirHandle=await window.showDirectoryPicker();await idbSet('dir',dirHandle);setFolderLabel(true);}catch(e){}
   });
+  saveState.addEventListener('click',async()=>{
+    if(dirHandle){try{const p=await dirHandle.requestPermission({mode:'readwrite'});if(p==='granted')setFolderLabel(true);}catch(e){}}
+  });
+  async function ensureFolderPermission(){
+    if(!dirHandle)return false;
+    try{let p=await dirHandle.queryPermission({mode:'readwrite'});if(p==='granted')return true;p=await dirHandle.requestPermission({mode:'readwrite'});return p==='granted';}catch(e){return false;}
+  }
+  (async function(){
+    if(!fsOK)return;
+    try{const saved=await idbGet('dir');if(!saved)return;dirHandle=saved;const perm=await saved.queryPermission({mode:'readwrite'});setFolderLabel(perm==='granted');}catch(e){}
+  })();
 
   setkey.addEventListener('click',()=>{settingKey=true;keylabel.textContent='premi il pedale…';});
   window.addEventListener('keydown',(e)=>{
@@ -562,7 +576,7 @@
     }
     outC.toBlob(async(blob)=>{
       let saved=false;
-      if(dirHandle){try{const fh=await dirHandle.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();saved=true;}catch(e){}}
+      if(dirHandle&&await ensureFolderPermission()){try{const fh=await dirHandle.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();saved=true;setFolderLabel(true);}catch(e){}}
       const url=URL.createObjectURL(blob);
       if(!saved){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();}
       addShot(url,name);count++;counter.textContent=count+' foto in questa sessione';flash();
