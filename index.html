@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foto Spedizione — postazione locale</title>
+<style>
+  :root{--ink:#1a1a1a;--gray:#5f5f5f;--teal:#2e7d6b;--teal2:#3a9d86;--gold:#b8862e;--alert:#b4472e;--line:#e2e0da;--bg:#f6f4ef;--card:#fff}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+  body{background:var(--bg);color:var(--ink);padding:18px;max-width:1180px;margin:0 auto}
+  header{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px;flex-wrap:wrap}
+  header h1{font-size:22px;font-weight:800}
+  header .sub{color:var(--gray);font-size:13px}
+  #warn{display:none;background:#fbe7e3;border-left:5px solid var(--alert);color:#7a2e1e;padding:12px 14px;border-radius:8px;margin-bottom:14px;font-size:14px;line-height:1.45}
+  #warn code{background:#f3d9d2;padding:1px 6px;border-radius:4px}
+  .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .videowrap{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9}
+  video,canvas{width:100%;height:100%;object-fit:cover;display:block}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  #flash.go{animation:fl .35s ease}
+  @keyframes fl{0%{opacity:.85}100%{opacity:0}}
+  #okbadge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);background:rgba(46,125,107,.95);color:#fff;padding:14px 26px;border-radius:12px;font-size:22px;font-weight:800;opacity:0;transition:.2s}
+  #okbadge.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #readbadge{position:absolute;left:12px;bottom:12px;background:rgba(184,134,46,.95);color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:700;opacity:0;transition:.2s}
+  #readbadge.show{opacity:1}
+  label{display:block;font-size:12px;font-weight:700;color:var(--gray);letter-spacing:.04em;margin:12px 0 4px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff}
+  #ddt{font-size:26px;font-weight:800;letter-spacing:.5px;text-align:center;border:2px solid var(--teal)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;cursor:pointer;font-weight:700}
+  #shoot{width:100%;background:var(--teal);color:#fff;font-size:20px;padding:18px;margin-top:14px}
+  #shoot:hover{background:var(--teal2)}
+  #shoot:disabled{background:#9bb6ae;cursor:not-allowed}
+  .mini{background:#efeae1;color:var(--ink);border:1px solid var(--line);padding:9px 12px;font-size:13px}
+  .mini:hover{background:#e6dfd2}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row .btn{flex:0 0 auto}
+  .hint{font-size:12px;color:var(--gray);margin-top:6px;line-height:1.4}
+  .pill{display:inline-block;background:#eef5f2;color:var(--teal);border:1px solid #cfe6df;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+  .chk input{width:auto}
+  #dropzone{border:2px dashed #b8862e;border-radius:10px;padding:14px;text-align:center;font-size:13px;color:#8a6a2f;cursor:pointer;background:#fbf6ec;margin-top:4px}
+  #dropzone.over{background:#f3e8d2}
+  #gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:6px}
+  .shot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;font-size:11px}
+  .shot img{width:100%;height:78px;object-fit:cover;display:block;background:#000}
+  .shot .nm{padding:5px 6px;color:var(--ink);word-break:break-all}
+  .shot a{display:block;text-align:center;padding:5px;background:#efeae1;color:var(--teal);text-decoration:none;font-weight:700;border-top:1px solid var(--line)}
+  .counter{font-size:13px;color:var(--gray)}
+  h2{font-size:15px;margin-bottom:2px}
+  .savestate{font-size:12px;margin-top:6px}
+  .savestate b{color:var(--teal)}
+</style>
+</head>
+<body>
+<!-- ===== Cancello password (deterrente: la pagina non contiene dati) ===== -->
+<div id="gate" style="position:fixed;inset:0;background:#1a1a1a;z-index:9999;display:flex;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:14px;padding:28px 26px;width:320px;max-width:90%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+    <div style="font-size:20px;font-weight:800;margin-bottom:4px">Foto Spedizione</div>
+    <div style="font-size:13px;color:#5f5f5f;margin-bottom:16px">Inserisci la password</div>
+    <input id="gatepw" type="password" autocomplete="off" style="width:100%;padding:11px 12px;border:2px solid #2e7d6b;border-radius:8px;font-size:16px;text-align:center" placeholder="password" />
+    <div id="gateerr" style="color:#b4472e;font-size:12px;font-weight:700;height:16px;margin-top:6px"></div>
+    <button id="gatebtn" style="width:100%;margin-top:8px;background:#2e7d6b;color:#fff;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:700;cursor:pointer">Entra</button>
+  </div>
+</div>
+<script>
+(function(){
+  // ===== CAMBIA QUI LA PASSWORD =====
+  var PASSWORD = 'miroglio2026';
+  // ==================================
+  var gate=document.getElementById('gate'), pw=document.getElementById('gatepw'),
+      btn=document.getElementById('gatebtn'), err=document.getElementById('gateerr');
+  function open(){gate.parentNode.removeChild(gate);try{sessionStorage.setItem('fsAuth','1');}catch(e){}}
+  function tryOpen(){ if(pw.value===PASSWORD){open();} else {err.textContent='Password errata';pw.value='';pw.focus();} }
+  try{ if(sessionStorage.getItem('fsAuth')==='1'){open();return;} }catch(e){}
+  btn.addEventListener('click',tryOpen);
+  pw.addEventListener('keydown',function(e){if(e.key==='Enter')tryOpen();});
+  pw.focus();
+})();
+</script>
+
+<header>
+  <h1>Foto Spedizione</h1>
+  <span class="pill">v20</span>
+  <span class="sub">postazione locale · nessun cloud · la foto resta sul tuo PC / cartella di rete</span>
+</header>
+
+<div id="warn"></div>
+
+<div class="grid">
+  <!-- COLONNA SINISTRA -->
+  <div class="card">
+    <div style="display:flex;gap:10px;align-items:stretch">
+      <div class="videowrap" style="flex:1.4;min-width:0">
+        <video id="video" autoplay playsinline muted></video>
+        <div style="position:absolute;left:8px;top:6px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000">PACCO</div>
+        <div id="readbadge"></div>
+        <div id="flash"></div>
+        <div id="okbadge">✓ Foto salvata</div>
+      </div>
+      <div id="bollawrap" style="flex:1;min-width:0">
+        <div id="bollabox" style="position:relative;height:100%;min-height:220px;border:3px dashed #b8862e;border-radius:10px;overflow:hidden;background:#000">
+          <video id="video2" autoplay playsinline muted style="width:100%;height:100%;object-fit:contain;display:none;background:#000"></video>
+          <div id="bollamsg" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#e8c87a;font-size:13px;font-weight:700;text-align:center;padding:16px;line-height:1.5">camera bolla non attiva</div>
+          <div style="position:absolute;left:8px;top:6px;color:#e8c87a;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000">BOLLA — foglio intero nel riquadro</div>
+          <div id="bollastate" style="position:absolute;right:8px;bottom:6px;background:rgba(0,0,0,.55);color:#e8c87a;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px">in attesa del DDT…</div>
+        </div>
+      </div>
+    </div>
+    <button id="shoot" class="btn" disabled>📸 SCATTA  ·  pedale / Spazio</button>
+    <div class="hint">Un colpo di pedale = <b>scatto simultaneo</b> dalle due camere, salvato in <b>un'unica foto</b> (pacco a sinistra, bolla a destra) nominata <b>DDT_numero_data-ora.jpg</b>. Il DDT viene letto dalla camera bolla.</div>
+    <canvas id="canvas" style="display:none"></canvas>
+  </div>
+
+  <!-- COLONNA DESTRA -->
+  <div class="card">
+    <label>NUMERO DDT (se vuoto: auto-scansione dalla foto)</label>
+    <input id="ddt" type="text" inputmode="latin" autocomplete="off" placeholder="es. 02739/26" />
+    <label>DESTINATARIO</label>
+    <input id="dest" type="text" autocomplete="off" placeholder="es. LISA SPA" />
+    <div class="chk"><input type="checkbox" id="fotoocr" checked><label for="fotoocr" style="margin:0;font-weight:600;color:var(--ink)">Auto-scansione: leggi DDT e destinatario dalla foto scattata</label></div>
+    <div class="hint"><b>Foto unica merce + DDT:</b> appoggia la bolla sopra il materiale e schiaccia il pedale — scatto, lettura del DDT e salvataggio in un colpo solo. L'app <b>ricorda il verso del foglio</b> (anche capovolto). Se non legge salva come <b>ND</b>. Dopo ogni scatto i campi si svuotano.</div>
+    <div class="counter" id="counter" style="margin-top:8px">0 foto in questa sessione</div>
+
+    <label>Webcam pacco</label>
+    <select id="camera"></select>
+    <div class="chk"><input type="checkbox" id="rot180"><label for="rot180" style="margin:0;font-weight:600;color:var(--ink)">Camera capovolta: raddrizza la foto (180°)</label></div>
+
+    <label>Webcam bolla (lettura DDT — opzionale)</label>
+    <select id="camera2"><option value="">— nessuna: leggo dalla foto del pacco —</option></select>
+    <div class="hint">Setup a due camere: questa inquadra fissa la bolla sul banco. Al colpo di pedale: foto dalla camera pacco + lettura DDT da questa.</div>
+    <div class="hint" id="cam2state" style="font-weight:700">—</div>
+
+    <label>Salvataggio</label>
+    <div class="row">
+      <button id="folder" class="btn mini">📁 Scegli cartella…</button>
+      <span class="savestate" id="savestate">Download automatico</span>
+    </div>
+
+    <label>Tasto del pedale</label>
+    <div class="row">
+      <button id="setkey" class="btn mini">⌨ Imposta tasto…</button>
+      <span class="pill" id="keylabel">Space</span>
+    </div>
+
+    <label>Qualità foto</label>
+    <select id="quality">
+      <option value="0.92">Alta</option>
+      <option value="0.8" selected>Media (consigliata)</option>
+      <option value="0.65">Leggera</option>
+    </select>
+
+    <label>Altri modi per leggere la bolla</label>
+    <div id="dropzone">📄 Trascina qui la scansione della bolla (PDF/JPG) o clicca</div>
+    <input type="file" id="scanfile" accept=".pdf,.png,.jpg,.jpeg" style="display:none">
+    <div class="row" style="margin-top:8px">
+      <button id="watch" class="btn mini">👁 Sorveglia cartella scansioni…</button>
+      <span class="pill" id="watchstate">off</span>
+      <button id="ocr" class="btn mini">🔎 Leggi la bolla (OCR webcam)</button>
+      <span class="pill" id="autostate">—</span>
+    </div>
+    <div class="chk"><input type="checkbox" id="autoscan" checked><label for="autoscan" style="margin:0;font-weight:600;color:var(--ink)">Leggi anche da barcode/QR con la webcam</label></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h2>Foto di questa sessione</h2>
+  <div class="hint">Anteprima e ri-scarico (le foto restano salvate dove le hai dirette).</div>
+  <div id="gallery"></div>
+</div>
+
+<script>
+(function(){
+  const video=document.getElementById('video'), canvas=document.getElementById('canvas');
+  const shoot=document.getElementById('shoot'), ddt=document.getElementById('ddt'), dest=document.getElementById('dest');
+  const camSel=document.getElementById('camera'), warn=document.getElementById('warn');
+  const gallery=document.getElementById('gallery'), counter=document.getElementById('counter');
+  const folderBtn=document.getElementById('folder'), saveState=document.getElementById('savestate');
+  const setkey=document.getElementById('setkey'), keylabel=document.getElementById('keylabel');
+  const quality=document.getElementById('quality');
+  const autoscan=document.getElementById('autoscan'), autostate=document.getElementById('autostate');
+  const ocrBtn=document.getElementById('ocr'), readbadge=document.getElementById('readbadge');
+  const cam2Sel=document.getElementById('camera2'), video2=document.getElementById('video2'), bollawrap=document.getElementById('bollawrap');
+  const cam2state=document.getElementById('cam2state'), bollamsg=document.getElementById('bollamsg');
+  function bollaOff(msg){video2.style.display='none';bollamsg.style.display='flex';bollamsg.textContent=msg;}
+  function bollaOn(){video2.style.display='block';bollamsg.style.display='none';}
+  const bollabox=document.getElementById('bollabox'), bollastate=document.getElementById('bollastate');
+  const fotoocr=document.getElementById('fotoocr');
+  let stream=null, stream2=null, dirHandle=null, count=0, busy=false, settingKey=false;
+  let ocrBusy=false, autoFilled=false;
+  let capKey=localStorage.getItem('capKey')||'Space'; keylabel.textContent=capKey;
+  const fsOK=('showDirectoryPicker' in window);
+
+  function showWarn(html){warn.style.display='block';warn.innerHTML=html;}
+  if(!window.isSecureContext){
+    showWarn('⚠ <b>La webcam funziona solo da un indirizzo sicuro.</b> Con il doppio clic (file://) il browser la blocca.<br>'+
+      'Metti il file in una cartella e avvialo da <code>http://localhost</code>: nel Prompt dei comandi in quella cartella esegui <code>python -m http.server 8000</code>, poi apri <code>http://localhost:8000/FotoSpedizione.html</code>.');
+  }
+
+  /* ============ CAMERE ============ */
+  async function listCameras(){
+    try{
+      const devs=await navigator.mediaDevices.enumerateDevices();
+      const cams=devs.filter(d=>d.kind==='videoinput');
+      // pulizia: se gli ID salvati non esistono più (capita quando cambiano i permessi), dimenticali
+      const savedA=localStorage.getItem('camId');
+      if(savedA&&!cams.some(c=>c.deviceId===savedA))localStorage.removeItem('camId');
+      const savedB=localStorage.getItem('camId2');
+      if(savedB&&savedB!=='none'&&!cams.some(c=>c.deviceId===savedB))localStorage.removeItem('camId2');
+
+      camSel.innerHTML='';
+      cams.forEach((c,i)=>{const o=document.createElement('option');o.value=c.deviceId;o.textContent=c.label||('Webcam '+(i+1));camSel.appendChild(o);});
+      const saved=localStorage.getItem('camId');if(saved&&cams.some(c=>c.deviceId===saved))camSel.value=saved;
+
+      const cur2=cam2Sel.value;
+      cam2Sel.innerHTML='<option value="">— nessuna: leggo dalla foto del pacco —</option>';
+      cams.forEach((c,i)=>{const o=document.createElement('option');o.value=c.deviceId;o.textContent=c.label||('Webcam '+(i+1));cam2Sel.appendChild(o);});
+      const saved2=localStorage.getItem('camId2');
+      if(saved2&&saved2!=='none'&&cams.some(c=>c.deviceId===saved2))cam2Sel.value=saved2;
+      else if(saved2!=='none')cam2Sel.value=cur2||'';
+
+      cam2state.textContent='Camere rilevate: '+cams.length+' — '+cams.map(c=>c.label||'(senza nome)').join('  ·  ');
+      if(!stream2){
+        if(cams.length<2)bollaOff('Il browser vede solo '+cams.length+' camera.\nSe il permesso te lo chiede ogni volta, imposta Fotocamera su "Consenti" nelle impostazioni del sito: con il permesso "una volta sola" il browser nasconde le altre camere.');
+        else bollaOff('Camere disponibili: '+cams.length+'.\nScegli la seconda nel menu "Webcam bolla" qui a destra.');
+      }
+      // AUTO: 2+ camere e bolla mai configurata → attiva da sola la seconda
+      if((saved2===null||saved2==='')&&cams.length>=2&&!cam2Sel.value){
+        const other=cams.find(c=>c.deviceId!==camSel.value);
+        if(other){cam2Sel.value=other.deviceId;localStorage.setItem('camId2',other.deviceId);start2(other.deviceId);}
+      }
+    }catch(e){cam2state.textContent='Errore lettura elenco camere: '+(e.name||e);}
+  }
+
+  async function start(deviceId){
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    const base={width:{ideal:1920},height:{ideal:1080}};
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:deviceId?Object.assign({deviceId:{exact:deviceId}},base):base,audio:false});
+    }catch(e){
+      if(deviceId){
+        // l'ID salvato non è più valido (es. permessi cambiati): riparti dalla camera di default
+        localStorage.removeItem('camId');
+        try{stream=await navigator.mediaDevices.getUserMedia({video:base,audio:false});}
+        catch(e2){shoot.disabled=true;showWarn('⚠ <b>Impossibile accedere alla webcam:</b> '+e2.name+'. Concedi il permesso fotocamera ("Consenti durante la visita al sito") e ricarica.');return;}
+      }else{
+        shoot.disabled=true;showWarn('⚠ <b>Impossibile accedere alla webcam:</b> '+e.name+'. Concedi il permesso fotocamera ("Consenti durante la visita al sito") e ricarica.');return;
+      }
+    }
+    video.srcObject=stream;shoot.disabled=false;
+    if(window.isSecureContext)warn.style.display='none';
+    await listCameras();
+    const id=stream.getVideoTracks()[0].getSettings().deviceId;
+    if(id){camSel.value=id;localStorage.setItem('camId',id);}
+  }
+  camSel.addEventListener('change',()=>{localStorage.setItem('camId',camSel.value);start(camSel.value);});
+
+  async function start2(deviceId){
+    if(stream2){stream2.getTracks().forEach(t=>t.stop());stream2=null;}
+    if(!deviceId){bollaOff('Camera bolla non selezionata.\nScegli la seconda webcam nel menu "Webcam bolla" qui a destra.');return;}
+    try{
+      stream2=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:deviceId},width:{ideal:1920},height:{ideal:1080}},audio:false});
+      video2.srcObject=stream2;bollaOn();
+      cam2state.textContent='✓ Camera bolla ATTIVA: '+((stream2.getVideoTracks()[0]||{}).label||'');
+    }catch(e){
+      localStorage.removeItem('camId2'); // dimentica l'ID rotto, così al prossimo giro si auto-ripara
+      cam2Sel.value='';
+      const motivo=e.name+(e.name==='NotReadableError'?' — camera occupata da un altro programma, o banda USB (prova un\'altra porta)':e.name==='OverconstrainedError'?' — ID camera non più valido: ricarica la pagina':e.name==='NotAllowedError'?' — permesso negato: imposta Fotocamera su "Consenti" nelle impostazioni del sito':'');
+      cam2state.textContent='✗ Camera bolla NON aperta — '+motivo;
+      bollaOff('✗ Camera bolla non aperta\n'+motivo);
+    }
+  }
+  // "none" = scelta esplicita dell'utente di non usare la camera bolla
+  cam2Sel.addEventListener('change',()=>{
+    localStorage.setItem('camId2', cam2Sel.value || 'none');
+    start2(cam2Sel.value);
+  });
+
+  /* ============ UTILITÀ ============ */
+  function pad(n){return String(n).padStart(2,'0');}
+  function stamp(){const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());}
+  function readBadge(v){readbadge.textContent=v;readbadge.classList.add('show');setTimeout(()=>readbadge.classList.remove('show'),2200);}
+
+  const rot180cb=document.getElementById('rot180');
+  rot180cb.checked=localStorage.getItem('rot180')==='1';
+  rot180cb.addEventListener('change',()=>localStorage.setItem('rot180',rot180cb.checked?'1':'0'));
+  function drawFrame(ctx,videoEl,w,h){
+    if(rot180cb.checked){ctx.save();ctx.translate(w,h);ctx.rotate(Math.PI);ctx.drawImage(videoEl,0,0,w,h);ctx.restore();}
+    else ctx.drawImage(videoEl,0,0,w,h);
+  }
+
+  folderBtn.addEventListener('click',async()=>{
+    if(!fsOK){alert('Questo browser non supporta la scelta cartella: le foto andranno nei Download. Usa Chrome o Edge.');return;}
+    try{dirHandle=await window.showDirectoryPicker();saveState.innerHTML='Cartella: <b>'+dirHandle.name+'</b>';}catch(e){}
+  });
+
+  setkey.addEventListener('click',()=>{settingKey=true;keylabel.textContent='premi il pedale…';});
+  window.addEventListener('keydown',(e)=>{
+    if(settingKey){e.preventDefault();capKey=e.code;localStorage.setItem('capKey',capKey);keylabel.textContent=capKey;settingKey=false;return;}
+    if(e.code===capKey){const tag=(document.activeElement&&document.activeElement.tagName)||'';if(tag==='INPUT'&&(capKey==='Space'||capKey==='Enter'))return;e.preventDefault();capture();}
+  });
+  shoot.addEventListener('click',capture);
+
+  /* ============ PARSER BOLLA ============ */
+  function parseBolla(text){
+    const T=text.replace(/[ \t]+/g,' ');
+    const lines=T.split(/\n/).map(s=>s.trim()).filter(Boolean);
+    let ddtn='', dst='';
+    let m=T.match(/D[\.\s]?D[\.\s]?T\s*N[°ºo.:\s-]*([0-9]{2,}\s*\/?\s*[0-9]{0,4})/i)
+        || T.match(/D[O0]T\s*N[°ºo.:\s-]*([0-9]{2,}\s*\/?\s*[0-9]{0,4})/i)
+        || T.match(/DOCUMENTO DI TR[^]{0,60}?([0-9]{3,}\s*\/\s*[0-9]{2,})/i);
+    if(m) ddtn=m[1].replace(/\s+/g,'');
+    if(!ddtn){const d=(T.match(/\b[0-9]{3,}\s*\/\s*[0-9]{2,}\b/g)||[]);if(d.length)ddtn=d[0].replace(/\s+/g,'');}
+    for(let i=0;i<lines.length;i++){
+      if(/DESTINAT/i.test(lines[i])){
+        let same=lines[i].replace(/.*DESTINAT\S*/i,'').trim();
+        let cand=same || lines[i+1] || '';
+        cand=cand.replace(/[^A-Za-zÀ-ÿ0-9&'\.\s]/g,' ').replace(/\s+/g,' ').trim();
+        if(cand && cand.length>=2) dst=cand;
+        break;
+      }
+    }
+    return {ddtn,dst};
+  }
+
+  /* ============ BARCODE/QR (nativo) ============ */
+  let detector=null;
+  if('BarcodeDetector' in window){try{detector=new window.BarcodeDetector();autostate.textContent='barcode: pronto';}catch(e){autostate.textContent='barcode: n/d';}}
+  else{autostate.textContent='barcode: non supportato';autoscan.checked=false;autoscan.disabled=true;}
+  autoscan.checked=(localStorage.getItem('autoScan')!=='0')&&!!detector;
+  autoscan.addEventListener('change',()=>localStorage.setItem('autoScan',autoscan.checked?'1':'0'));
+  setInterval(async()=>{
+    if(!detector||!autoscan.checked||busy||!video.videoWidth)return;
+    try{const codes=await detector.detect(video);if(codes&&codes.length){const v=(codes[0].rawValue||'').trim();if(v&&v!==ddt.value){ddt.value=v;autoFilled=true;readBadge(v);}}}catch(e){}
+  },450);
+
+  /* ============ OCR (motore persistente, veloce) ============ */
+  function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+  let tWorker=null, tLoading=null;
+  async function ensureTesseract(){
+    if(tWorker)return;
+    if(tLoading){await tLoading;return;}
+    tLoading=(async()=>{
+      if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+      tWorker=await window.Tesseract.createWorker('eng');
+    })();
+    await tLoading;
+  }
+  async function tRecognize(img){await ensureTesseract();const{data}=await tWorker.recognize(img,{},{text:true,blocks:true});return data||{};}
+  function allWords(data){
+    if(data.words&&data.words.length)return data.words;
+    const out=[];
+    (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(w=>out.push(w)))));
+    return out;
+  }
+  // estrazione SPAZIALE del destinatario: solo le parole sotto l'etichetta DESTINATARIO, nella sua colonna
+  function extractDest(data){
+    try{
+      const words=allWords(data);
+      const lab=words.find(w=>/DESTINAT/i.test(w.text||''));
+      if(!lab||!lab.bbox)return '';
+      const lineH=Math.max(12,(lab.bbox.y1-lab.bbox.y0));
+      const xMin=lab.bbox.x0-Math.round(lineH*1.5), yTop=lab.bbox.y1;
+      const cand=words.filter(w=>w.bbox&&w.bbox.x0>=xMin&&w.bbox.y0>yTop-3&&w.bbox.y0<yTop+lineH*3.2&&!/DESTINAT/i.test(w.text||''));
+      if(!cand.length)return '';
+      cand.sort((a,b)=>a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);
+      const yFirst=cand[0].bbox.y0;
+      const first=cand.filter(w=>Math.abs(w.bbox.y0-yFirst)<lineH*0.8).sort((a,b)=>a.bbox.x0-b.bbox.x0);
+      return first.map(w=>w.text).join(' ').replace(/[^A-Za-zÀ-ÿ0-9&'\.\s]/g,' ').replace(/\s+/g,' ').trim();
+    }catch(e){return '';}
+  }
+
+  // "scansione" della foto: ingrandisce + bianco/nero a soglia adattiva
+  function preprocessForOcr(srcCanvas){
+    const scale=Math.min(2, 2600/Math.max(1,srcCanvas.width));
+    const w=Math.max(1,Math.round(srcCanvas.width*Math.max(1,scale))), h=Math.max(1,Math.round(srcCanvas.height*Math.max(1,scale)));
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(srcCanvas,0,0,w,h);
+    const img=ctx.getImageData(0,0,w,h);const d=img.data;
+    const g=new Uint8ClampedArray(w*h);
+    for(let i=0,p=0;i<d.length;i+=4,p++){g[p]=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)|0;}
+    const W=w+1;
+    const ii=new Float64Array(W*(h+1));
+    for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=g[y*w+x];ii[(y+1)*W+x+1]=ii[y*W+x+1]+row;}}
+    const win=Math.max(12,(w/28)|0), t=0.84;
+    for(let y=0;y<h;y++){
+      const y0=y-win<0?0:y-win, y1=y+win>=h?h-1:y+win;
+      for(let x=0;x<w;x++){
+        const x0=x-win<0?0:x-win, x1=x+win>=w?w-1:x+win;
+        const area=(x1-x0+1)*(y1-y0+1);
+        const sum=ii[(y1+1)*W+x1+1]-ii[y0*W+x1+1]-ii[(y1+1)*W+x0]+ii[y0*W+x0];
+        const v=(g[y*w+x]*area < sum*t)?0:255;
+        const p=(y*w+x)*4; d[p]=d[p+1]=d[p+2]=v; d[p+3]=255;
+      }
+    }
+    ctx.putImageData(img,0,0);
+    return c;
+  }
+  function rotate180(c){const r=document.createElement('canvas');r.width=c.width;r.height=c.height;const x=r.getContext('2d');x.translate(c.width,c.height);x.rotate(Math.PI);x.drawImage(c,0,0);return r;}
+  async function ocrParse(c){
+    // orientamento memorizzato: la prima prova è quella giusta
+    const flipFirst=(localStorage.getItem('orient180')||'0')==='1';
+    const ordine=flipFirst?[true,false]:[false,true];
+    let r={ddtn:'',dst:''};
+    for(const flip of ordine){
+      const img=preprocessForOcr(flip?rotate180(c):c);
+      const data=await tRecognize(img);
+      const rr=parseBolla((data&&data.text)||'');
+      const sp=extractDest(data); // posizione sul foglio: più precisa del testo fuso
+      if(sp)rr.dst=sp;
+      if(rr.ddtn||rr.dst)r={ddtn:rr.ddtn||r.ddtn, dst:rr.dst||r.dst};
+      if(r.ddtn){localStorage.setItem('orient180',flip?'1':'0');break;}
+    }
+    return r;
+  }
+  async function ocrCanvasFill(c,src){
+    const r=await ocrParse(c);
+    if(r.ddtn) ddt.value=r.ddtn;
+    if(r.dst) dest.value=r.dst;
+    if(r.ddtn||r.dst){readBadge('Letto da '+src+' → DDT: '+(r.ddtn||'?')+'  ·  Dest: '+(r.dst||'?'));return true;}
+    return false;
+  }
+
+  /* ============ LETTURA CONTINUA dalla camera bolla ============ */
+  function bollaUI(){
+    if(!bollabox)return;
+    if(ddt.value.trim()){bollabox.style.borderColor='#2e7d6b';bollastate.textContent='✓ DDT agganciato: '+ddt.value+' — pedale!';bollastate.style.color='#9fe1cb';}
+    else{bollabox.style.borderColor='#b8862e';bollastate.textContent='in attesa del DDT…';bollastate.style.color='#e8c87a';}
+  }
+  setInterval(async()=>{
+    if(!stream2||!video2.videoWidth||busy||ocrBusy)return;
+    bollaUI();
+    if(ddt.value.trim())return;
+    ocrBusy=true;
+    try{
+      const c=document.createElement('canvas');c.width=video2.videoWidth;c.height=video2.videoHeight;
+      c.getContext('2d').drawImage(video2,0,0);
+      const r=await ocrParse(c);
+      if(r.ddtn){ddt.value=r.ddtn;if(r.dst)dest.value=r.dst;autoFilled=true;readBadge('Letto → DDT: '+r.ddtn+(r.dst?' · '+r.dst:''));}
+    }catch(e){}
+    ocrBusy=false;bollaUI();
+  },3500);
+
+  /* ============ OCR manuale dalla webcam pacco ============ */
+  ocrBtn.addEventListener('click',async()=>{
+    if(!video.videoWidth)return;
+    const orig=ocrBtn.textContent;ocrBtn.textContent='OCR in corso…';ocrBtn.disabled=true;
+    try{
+      canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+      drawFrame(canvas.getContext('2d'),video,canvas.width,canvas.height);
+      const ok=await ocrCanvasFill(canvas,'webcam');
+      if(!ok)alert('Non sono riuscito a leggere la bolla: il DDT deve essere intero nell\'inquadratura, piatto e a fuoco. Riprova.');
+    }catch(e){alert('OCR non disponibile: serve la connessione internet per caricarlo la prima volta (poi resta in cache).');}
+    ocrBtn.textContent=orig;ocrBtn.disabled=false;
+  });
+
+  /* ============ LETTURA DA SCANSIONE (PDF/JPG) ============ */
+  const dropzone=document.getElementById('dropzone'), scanfile=document.getElementById('scanfile');
+  const watchBtn=document.getElementById('watch'), watchstate=document.getElementById('watchstate');
+  const DZTXT='📄 Trascina qui la scansione della bolla (PDF/JPG) o clicca';
+  async function ensurePdfjs(){
+    if(window.pdfjsLib)return;
+    await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  }
+  async function processScan(file){
+    try{
+      dropzone.textContent='⏳ Lettura '+file.name+' …';
+      const c=document.createElement('canvas');
+      if(/\.pdf$/i.test(file.name)){
+        await ensurePdfjs();
+        const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+        const page=await pdf.getPage(1);
+        const vp=page.getViewport({scale:2});
+        const full=document.createElement('canvas');full.width=vp.width;full.height=vp.height;
+        await page.render({canvasContext:full.getContext('2d'),viewport:vp}).promise;
+        c.width=vp.width;c.height=Math.round(vp.height*0.45);
+        c.getContext('2d').drawImage(full,0,0,c.width,c.height,0,0,c.width,c.height);
+      }else{
+        const bmp=await createImageBitmap(file);
+        c.width=bmp.width;c.height=Math.round(bmp.height*0.45);
+        c.getContext('2d').drawImage(bmp,0,0,c.width,c.height,0,0,c.width,c.height);
+      }
+      const ok=await ocrCanvasFill(c,'scansione');
+      dropzone.textContent=ok?('✓ '+file.name+' letta — controlla i campi'):'⚠ Non letta: riprova o digita a mano';
+    }catch(e){dropzone.textContent='⚠ Errore lettura ('+(e.message||e)+')';}
+    setTimeout(()=>{dropzone.textContent=DZTXT;},6000);
+  }
+  dropzone.addEventListener('click',()=>scanfile.click());
+  scanfile.addEventListener('change',()=>{if(scanfile.files[0])processScan(scanfile.files[0]);scanfile.value='';});
+  dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('over');});
+  dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('over'));
+  dropzone.addEventListener('drop',e=>{e.preventDefault();dropzone.classList.remove('over');if(e.dataTransfer.files[0])processScan(e.dataTransfer.files[0]);});
+
+  let scanDir=null,lastSeen=null;
+  watchBtn.addEventListener('click',async()=>{
+    if(!fsOK){alert('La sorveglianza cartella richiede Chrome o Edge.');return;}
+    try{scanDir=await window.showDirectoryPicker();lastSeen=null;watchstate.textContent='attiva: '+scanDir.name;}catch(e){}
+  });
+  setInterval(async()=>{
+    if(!scanDir)return;
+    try{
+      let newest=null,newestName='',newestTime=0;
+      for await(const [name,h] of scanDir.entries()){
+        if(h.kind!=='file'||!/\.(pdf|jpe?g|png)$/i.test(name))continue;
+        const f=await h.getFile();
+        if(f.lastModified>newestTime){newest=f;newestTime=f.lastModified;newestName=name;}
+      }
+      if(newestName&&newestName!==lastSeen){
+        const first=(lastSeen===null);
+        lastSeen=newestName;
+        if(!first)processScan(newest);
+      }
+    }catch(e){}
+  },3000);
+
+  /* ============ SCATTO ============ */
+  async function capture(){
+    if(busy)return;
+    if(!video.videoWidth)return;
+    let num=ddt.value.trim();
+    const autoOCR=fotoocr&&fotoocr.checked;
+    if(!num&&!autoOCR){ddt.focus();ddt.style.borderColor='#b4472e';setTimeout(()=>ddt.style.borderColor='',900);return;}
+    busy=true;
+    // SCATTO SIMULTANEO: congela nello stesso istante il fotogramma di entrambe le camere
+    const useBolla=!!(stream2&&video2.videoWidth);
+    canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    drawFrame(canvas.getContext('2d'),video,canvas.width,canvas.height);
+    let bollaC=null;
+    if(useBolla){bollaC=document.createElement('canvas');bollaC.width=video2.videoWidth;bollaC.height=video2.videoHeight;bollaC.getContext('2d').drawImage(video2,0,0);}
+    let wasAuto=false;
+    if(!num&&autoOCR){
+      wasAuto=true;
+      readbadge.textContent=useBolla?'🔎 Leggo il DDT (camera bolla)…':'🔎 Auto-scansione della foto (B/N)…';readbadge.classList.add('show');
+      try{
+        let r=await ocrParse(useBolla?bollaC:canvas);
+        // rete di sicurezza: se la camera bolla non trova il DDT, prova anche sulla foto del pacco
+        if(!r.ddtn&&useBolla){const r2=await ocrParse(canvas);r={ddtn:r2.ddtn||r.ddtn, dst:r.dst||r2.dst};}
+        if(r.ddtn){num=r.ddtn;ddt.value=r.ddtn;}
+        if(r.dst)dest.value=r.dst;
+        readbadge.textContent=num?('Letto → DDT: '+num+(r.dst?' · '+r.dst:'')):'⚠ DDT non letto: salvo come ND';
+      }catch(e){readbadge.textContent='⚠ OCR non disponibile: salvo come ND';}
+      setTimeout(()=>readbadge.classList.remove('show'),3000);
+    }
+    const q=parseFloat(quality.value);
+    const safe=(num||'ND').replace(/[^A-Za-z0-9_-]/g,'-');
+    const d=dest.value.trim().replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+    const name='DDT_'+safe+(d?'_'+d:'')+'_'+stamp()+'.jpg';
+    // UN'UNICA FOTO: pacco a sinistra + bolla a destra
+    let outC=canvas;
+    if(bollaC){
+      const h=canvas.height, w2=Math.round(bollaC.width*h/bollaC.height);
+      const comp=document.createElement('canvas');comp.width=canvas.width+w2;comp.height=h;
+      const cx=comp.getContext('2d');
+      cx.drawImage(canvas,0,0);
+      cx.drawImage(bollaC,canvas.width,0,w2,h);
+      cx.strokeStyle='#ffffff';cx.lineWidth=4;cx.beginPath();cx.moveTo(canvas.width,0);cx.lineTo(canvas.width,h);cx.stroke();
+      outC=comp;
+    }
+    outC.toBlob(async(blob)=>{
+      let saved=false;
+      if(dirHandle){try{const fh=await dirHandle.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();saved=true;}catch(e){}}
+      const url=URL.createObjectURL(blob);
+      if(!saved){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();}
+      addShot(url,name);count++;counter.textContent=count+' foto in questa sessione';flash();
+      if(wasAuto||autoFilled){ddt.value='';dest.value='';autoFilled=false;bollaUI();}
+      busy=false;
+    },'image/jpeg',q);
+  }
+  function flash(){const f=document.getElementById('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');const b=document.getElementById('okbadge');b.classList.add('show');setTimeout(()=>b.classList.remove('show'),700);}
+  function addShot(url,name){const d=document.createElement('div');d.className='shot';d.innerHTML='<img src="'+url+'"><div class="nm">'+name+'</div>';const a=document.createElement('a');a.href=url;a.download=name;a.textContent='↓ scarica';d.appendChild(a);gallery.prepend(d);}
+
+  /* ============ AVVIO ============ */
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    start(localStorage.getItem('camId')||null).then(()=>{
+      const s2=localStorage.getItem('camId2');
+      if(s2&&s2!=='none'){cam2Sel.value=s2;start2(s2);}
+    });
+    if(navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',listCameras);
+  }
+  else{showWarn('Questo browser non supporta l\'accesso alla webcam.');}
+})();
+</script>
+</body>
+</html>
